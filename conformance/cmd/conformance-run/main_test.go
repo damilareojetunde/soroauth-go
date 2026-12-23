@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"strings"
@@ -73,5 +74,28 @@ func TestRunUsageAndSetupErrors(t *testing.T) {
 		if code := run(tc.args, nil, io.Discard, io.Discard); code != tc.code {
 			t.Errorf("run(%q) = %d, want %d", tc.args, code, tc.code)
 		}
+	}
+}
+
+// failingWriter stands in for a full disk.
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("disk full") }
+
+// TestRunReportsAWriteFailure proves a baseline that could not be written
+// exits non-zero instead of leaving a truncated file that diffs as a pass.
+//
+// Carried over from the version of this file on main, which arrived in #939
+// while this branch was rewriting the same runner. The rest of that file's
+// cases are covered here by TestRunOracle and TestRunUsageAndSetupErrors; this
+// one is not, and the path it covers — a write that fails midway — is the one
+// that would otherwise produce a short baseline nobody notices.
+func TestRunReportsAWriteFailure(t *testing.T) {
+	var stderr bytes.Buffer
+	if code := run([]string{cases}, nil, failingWriter{}, &stderr); code != 1 {
+		t.Fatalf("exit %d, want 1", code)
+	}
+	if !strings.Contains(stderr.String(), "writing NDJSON row: disk full") {
+		t.Errorf("stderr %q does not name the write failure", stderr.String())
 	}
 }

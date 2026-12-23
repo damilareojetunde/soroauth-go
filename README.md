@@ -757,7 +757,7 @@ non-zero if it is larger than its budget. The core is downloaded by a browser,
 so its size is worth failing on rather than noticing after a release.
 
 ```sh
-# Measure the built artifact against the default 7 MiB ceiling.
+# Measure the built artifact against the default 8 MiB ceiling.
 soroauth wasm-budget --out wasm/dist/soroauth.wasm
 
 # Build and measure in one step, with a budget of your own.
@@ -772,21 +772,22 @@ soroauth wasm-budget --json
 
 ```json
 {
-  "size": 6211959,
-  "budget": 7340032,
+  "size": 7562796,
+  "budget": 8388608,
   "exceeded": false,
-  "previous_size": 6204087,
-  "delta": 7872
+  "previous_size": 7541000,
+  "delta": 21796
 }
 ```
 
-The default budget is 7 MiB (7340032 bytes), a ceiling set above the size the
-build actually produces (6211959 bytes, measured with go1.25.4 on darwin/arm64)
-rather than an aspiration. A binary exactly at the budget passes; only one
-strictly larger fails. The report also lists, per export, the code bytes it
-reaches and the bytes only it reaches. `--baseline <report.json>` compares
-against an earlier `--json` report and names the export that grew. The breakdown
-follows direct calls only and is diagnostic; the total is still the gate.
+The default budget is 8 MiB (8388608 bytes), a ceiling set above the size the
+build actually produces (7562796 bytes, measured with go1.26.3 on linux/amd64,
+2026-12-22) rather than an aspiration. A binary exactly at the budget passes;
+only one strictly larger fails. The report also lists, per export, the code
+bytes it reaches and the bytes only it reaches. `--baseline <report.json>`
+compares against an earlier `--json` report and names the export that grew. The
+breakdown follows direct calls only and is diagnostic; the total is still the
+gate.
 
 `--prev-size` is optional, and a negative `delta` means the artifact shrank.
 
